@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة شكاوى عيال أبو رياش</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1e3c72; --secondary-color: #2a5298; --accent-color: #d4af37;
+            --bg-color: #f0f2f5; --white: #ffffff; --text-color: #333;
+            --danger: #e74c3c; --success: #2ecc71; --warning: #f1c40f;
+        }
+        body { font-family: 'Tajawal', sans-serif; background: linear-gradient(135deg, var(--bg-color) 0%, #dbe6f6 100%); margin: 0; padding: 0; color: var(--text-color); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .container { width: 90%; max-width: 900px; background: var(--white); padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: var(--primary-color); margin-bottom: 25px; }
+        h1 { border-bottom: 3px solid var(--accent-color); padding-bottom: 15px; display: inline-block; width: 100%; }
+        input, select, textarea { width: 100%; padding: 15px; margin: 10px 0; border: 2px solid #e1e1e1; border-radius: 10px; box-sizing: border-box; font-family: 'Tajawal', sans-serif; font-size: 16px; }
+        input:focus, select:focus, textarea:focus { border-color: var(--secondary-color); outline: none; }
+        button { width: 100%; padding: 15px; margin-top: 10px; background: linear-gradient(to right, var(--primary-color), var(--secondary-color)); color: var(--white); border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        button.secondary-btn { background: linear-gradient(to right, #95a5a6, #7f8c8d); }
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .complaint-card { background: #fff; border-right: 5px solid var(--primary-color); padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .status-badge { display: inline-block; padding: 5px 15px; border-radius: 20px; font-size: 14px; color: white; font-weight: bold; margin-top: 5px; }
+        .status-pending { background-color: var(--warning); color: #333; }
+        .status-replied { background-color: var(--success); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; background: var(--primary-color); color: white; padding: 15px 30px; border-radius: 15px; margin-bottom: 30px; }
+        .header-bar button { width: auto; margin: 0; padding: 8px 20px; font-size: 14px; background: rgba(255,255,255,0.2); }
+        .reply-box { background-color: #f9fbfd; border: 1px solid #e1e8ed; padding: 15px; margin-top: 15px; border-radius: 8px; border-right: 4px solid var(--success); }
+        .rating-section { margin-top: 15px; text-align: center; padding-top: 10px; border-top: 1px dashed #ccc; }
+        .rating-btns button { width: 45%; margin: 5px; font-size: 14px; }
+        #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); display: flex; justify-content: center; align-items: center; z-index: 1000; font-size: 24px; font-weight: bold; color: var(--primary-color); }
+    </style>
+</head>
+<body>
+
+<div id="loading-overlay" class="hidden">جاري التحميل من السحابة... ☁️</div>
+
+<div class="container fade-in">
+    <h1>🏛️ بوابة شكاوى عيال أبو رياش</h1>
+
+    <div id="login-screen">
+        <h2>تسجيل الدخول</h2>
+        <input type="text" id="username" placeholder="اسم المستخدم (اليوزر)">
+        <input type="password" id="password" placeholder="كلمة المرور">
+        <button onclick="window.login()">تسجيل الدخول</button>
+    </div>
+
+    <div id="user-dashboard" class="hidden fade-in">
+        <div class="header-bar">
+            <span style="font-size: 1.2em; font-weight: bold;" id="user-greeting">أهلاً بك</span>
+            <div>
+                <button onclick="window.showSection('my-complaints')">📂 الشكاوى المرسلة</button>
+                <button onclick="window.logout()" style="background: #e74c3c;">خروج</button>
+            </div>
+        </div>
+
+        <div id="new-complaint-section">
+            <h2 style="color: var(--secondary-color);">📝 تقديم شكوى جديدة</h2>
+            <select id="complaint-type" onchange="window.checkComplaintType()">
+                <option value="">-- اضغط هنا لاختيار نوع الشكوى --</option>
+                <option value="شكوى على أحد الإخوة">شكوى على أحد الإخوة</option>
+                <option value="شكوى على إحدى زوجات الوالد">شكوى على إحدى زوجات الوالد</option>
+                <option value="شكوى عن الوالد شخصياً" style="color:red; font-weight:bold;">⚠️ شكوى عن الوالد شخصياً (عدم النصح باستخدامها)</option>
+            </select>
+            
+            <div id="complaint-text-area" class="hidden">
+                <textarea id="complaint-text" rows="6" placeholder="اكتب تفاصيل الشكوى بوضوح هنا..."></textarea>
+                <button id="submit-btn" onclick="window.submitComplaint()">🚀 إرسال الشكوى للوالد</button>
+            </div>
+        </div>
+
+        <div id="my-complaints" class="hidden fade-in">
+            <h2>📂 أرشيف الشكاوى الخاص بك</h2>
+            <button onclick="window.showSection('new-complaint-section')" class="secondary-btn" style="width:auto; margin-bottom:20px;">⬅️ عودة لتقديم شكوى جديدة</button>
+            <div id="user-complaints-list"></div>
+        </div>
+    </div>
+
+    <div id="admin-dashboard" class="hidden fade-in">
+        <div class="header-bar">
+            <span style="font-size: 1.3em;">👑 أهلاً بك يا أبو رياش (المدير العام)</span>
+            <button onclick="window.logout()" style="background: #e74c3c;">خروج</button>
+        </div>
+        <h2>📋 جميع الشكاوى الواردة من الأبناء</h2>
+        <button onclick="window.loadAdminComplaints()" style="margin-bottom:20px; background:#2ecc71;">🔄 تحديث الشكاوى</button>
+        <div id="all-complaints-list"></div>
+    </div>
+
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, updateDoc, doc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    // مفاتيح مشروعك الجديد
+    const firebaseConfig = {
+      apiKey: "AIzaSyDOurqY-RwXexhqYBeqosRRp_z89bHFePQ",
+      authDomain: "abo-rayash-87f04.firebaseapp.com",
+      projectId: "abo-rayash-87f04",
+      storageBucket: "abo-rayash-87f04.firebasestorage.app",
+      messagingSenderId: "584515593707",
+      appId: "1:584515593707:web:49c72979077009291fa5ae",
+      measurementId: "G-1V00X9LYYG"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const users = {
+        'admin': { password: '123', role: 'admin', name: 'الوالد (أبو رياش)' },
+        'ahmad': { password: '123', role: 'user', name: 'أحمد' },
+        'yazzed': { password: '123', role: 'user', name: 'يزيد' },
+        'mishari': { password: '123', role: 'user', name: 'مشاري' },
+        'abullarahman': { password: '123', role: 'user', name: 'عبد الرحمن' },
+        'abdullmajeed': { password: '123', role: 'user', name: 'عبد المجيد' },
+        'bandar': { password: '123', role: 'user', name: 'بندر' },
+        'manaf': { password: '123', role: 'user', name: 'مناف' },
+        'ibrahim': { password: '123', role: 'user', name: 'إبراهيم' },
+        'nayaf': { password: '123', role: 'user', name: 'نايف' },
+        'mansor': { password: '123', role: 'user', name: 'منصور' },
+        'shayma': { password: '123', role: 'user', name: 'شيماء' },
+        'abdullah': { password: '123', role: 'user', name: 'عبد الله' },
+        'saud': { password: '123', role: 'user', name: 'سعود' }
+    };
+
+    let currentUser = JSON.parse(localStorage.getItem('rayash_user_session')) || null;
+
+    function showLoading(show) {
+        document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none';
+    }
+
+    if (currentUser) {
+        document.getElementById('login-screen').classList.add('hidden');
+        if (currentUser.role === 'admin') {
+            document.getElementById('admin-dashboard').classList.remove('hidden');
+            window.loadAdminComplaints();
+        } else {
+            document.getElementById('user-dashboard').classList.remove('hidden');
+            document.getElementById('user-greeting').innerText = 'أهلاً بك يا ' + currentUser.name;
+        }
+    }
+
+    window.login = function() {
+        const userIn = document.getElementById('username').value.toLowerCase().trim();
+        const passIn = document.getElementById('password').value;
+
+        if (users[userIn] && users[userIn].password === passIn) {
+            currentUser = { username: userIn, ...users[userIn] };
+            localStorage.setItem('rayash_user_session', JSON.stringify(currentUser));
+            
+            document.getElementById('login-screen').classList.add('hidden');
+            if (currentUser.role === 'admin') {
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+                window.loadAdminComplaints();
+            } else {
+                document.getElementById('user-dashboard').classList.remove('hidden');
+                document.getElementById('user-greeting').innerText = 'أهلاً بك يا ' + currentUser.name;
+            }
+        } else {
+            alert('❌ اسم المستخدم أو كلمة المرور غير صحيحة!');
+        }
+    };
+
+    window.logout = function() {
+        currentUser = null;
+        localStorage.removeItem('rayash_user_session');
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('user-dashboard').classList.add('hidden');
+        document.getElementById('admin-dashboard').classList.add('hidden');
+        window.showSection('new-complaint-section');
+    };
+
+    window.checkComplaintType = function() {
+        const type = document.getElementById('complaint-type').value;
+        const textArea = document.getElementById('complaint-text-area');
+        if (type !== "") {
+            textArea.classList.remove('hidden');
+            textArea.classList.add('fade-in');
+        } else {
+            textArea.classList.add('hidden');
+        }
+    };
+
+    window.submitComplaint = async function() {
+        const type = document.getElementById('complaint-type').value;
+        const text = document.getElementById('complaint-text').value;
+        
+        if (text.trim() === "") { alert('الرجاء كتابة الشكوى!'); return; }
+
+        showLoading(true);
+        try {
+            await addDoc(collection(db, "complaints"), {
+                author: currentUser.name,
+                authorUsername: currentUser.username,
+                type: type,
+                text: text,
+                status: 'تحت التنفيذ',
+                reply: '',
+                rating: '',
+                timestamp: serverTimestamp()
+            });
+            alert('✅ تم إرسال الشكوى للوالد بنجاح!');
+            document.getElementById('complaint-text').value = '';
+            document.getElementById('complaint-type').value = '';
+            document.getElementById('complaint-text-area').classList.add('hidden');
+        } catch (e) {
+            console.error(e);
+            alert('حدث خطأ في الإرسال! تأكد من فتح Rules في قاعدة البيانات إلى true.');
+        }
+        showLoading(false);
+    };
+
+    window.showSection = function(sectionId) {
+        document.getElementById('new-complaint-section').classList.add('hidden');
+        document.getElementById('my-complaints').classList.add('hidden');
+        document.getElementById(sectionId).classList.remove('hidden');
+        if(sectionId === 'my-complaints') { window.loadUserComplaints(); }
+    };
+
+    window.loadUserComplaints = async function() {
+        showLoading(true);
+        const list = document.getElementById('user-complaints-list');
+        list.innerHTML = '';
+        
+        try {
+            const q = query(collection(db, "complaints"), orderBy("timestamp", "desc"));
+            const querySnapshot = await getDocs(q);
+            let hasComplaints = false;
+
+            querySnapshot.forEach((docSnap) => {
+                let c = docSnap.data();
+                if(c.authorUsername === currentUser.username) {
+                    hasComplaints = true;
+                    let cId = docSnap.id;
+                    let statusBadge = c.status === 'تحت التنفيذ' ? `<span class="status-badge status-pending">⏳ تحت التنفيذ</span>` : `<span class="status-badge status-replied">✅ تم الرد</span>`;
+                    
+                    let html = `<div class="complaint-card fade-in">
+                        <div style="display:flex; justify-content:space-between;"><strong>📌 النوع: ${c.type}</strong>${statusBadge}</div>
+                        <p style="background:#f4f4f4; padding:10px; border-radius:5px;">${c.text}</p>`;
+
+                    if (c.status === 'تم الرد على الشكوى') {
+                        html += `<div class="reply-box"><strong>💬 رد الوالد:</strong> <br> ${c.reply}</div>`;
+                        if(c.rating === '') {
+                            html += `<div class="rating-section"><p>كيف تقيم رد الوالد؟</p>
+                                <div class="rating-btns">
+                                    <button style="background:#2ecc71;" onclick="window.rateReply('${cId}', 'ممتاز')">👍 ممتاز</button>
+                                    <button style="background:#e74c3c;" onclick="window.rateReply('${cId}', 'غير مقنع')">👎 غير مقنع</button>
+                                </div></div>`;
+                        } else {
+                            html += `<div class="rating-section"><p><strong>⭐ تقييمك للرد:</strong> ${c.rating}</p></div>`;
+                        }
+                    }
+                    html += `</div>`;
+                    list.innerHTML += html;
+                }
+            });
+
+            if(!hasComplaints) list.innerHTML = '<div style="text-align:center; padding:20px; color:#777;">لا توجد شكاوى مرسلة حتى الآن.</div>';
+        } catch (e) { console.error(e); list.innerHTML = 'حدث خطأ في تحميل الشكاوى.'; }
+        showLoading(false);
+    };
+
+    window.loadAdminComplaints = async function() {
+        showLoading(true);
+        const list = document.getElementById('all-complaints-list');
+        list.innerHTML = '';
+        
+        try {
+            const q = query(collection(db, "complaints"), orderBy("timestamp", "desc"));
+            const querySnapshot = await getDocs(q);
+            
+            if(querySnapshot.empty) { list.innerHTML = '<div style="text-align:center; padding:20px;">لا توجد شكاوى حالياً.</div>'; showLoading(false); return; }
+
+            querySnapshot.forEach((docSnap) => {
+                let c = docSnap.data();
+                let cId = docSnap.id;
+                let statusBadge = c.status === 'تحت التنفيذ' ? `<span class="status-badge status-pending">⏳ جديد</span>` : `<span class="status-badge status-replied">✅ تم الرد</span>`;
+                
+                let html = `<div class="complaint-card fade-in">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:10px; margin-bottom:10px;">
+                        <span style="color:var(--primary-color); font-weight:bold;">👤 المرسل: ${c.author}</span>${statusBadge}
+                    </div>
+                    <div style="margin-bottom:10px;"><small style="color:#777;">نوع الشكوى:</small><div style="font-weight:bold; color:var(--danger);">${c.type}</div></div>
+                    <p style="background:#f9f9f9; padding:10px; border-radius:5px; border:1px solid #eee;">${c.text}</p>`;
+
+                if (c.status === 'تحت التنفيذ') {
+                    html += `<div style="margin-top:15px;">
+                        <textarea id="reply-${cId}" rows="3" placeholder="اكتب ردك هنا يا أبو رياش..."></textarea>
+                        <button onclick="window.submitReply('${cId}')">إرسال الرد</button>
+                    </div>`;
+                } else {
+                    html += `<div class="reply-box"><strong>ردك المرسل:</strong> ${c.reply}</div>
+                        <p style="margin-top:10px; font-size:14px;"><strong>تقييم الابن:</strong> ${c.rating || 'لم يتم التقييم بعد'}</p>`;
+                }
+                html += `</div>`;
+                list.innerHTML += html;
+            });
+        } catch (e) { console.error(e); list.innerHTML = 'حدث خطأ.'; }
+        showLoading(false);
+    };
+
+    window.submitReply = async function(id) {
+        const replyText = document.getElementById(`reply-${id}`).value;
+        if(replyText.trim() === '') { alert('الرجاء كتابة الرد!'); return; }
+
+        showLoading(true);
+        try {
+            const complaintRef = doc(db, "complaints", id);
+            await updateDoc(complaintRef, { reply: replyText, status: 'تم الرد على الشكوى' });
+            window.loadAdminComplaints();
+        } catch (e) { console.error(e); alert('خطأ في إرسال الرد.'); }
+        showLoading(false);
+    };
+
+    window.rateReply = async function(id, rating) {
+        showLoading(true);
+        try {
+            const complaintRef = doc(db, "complaints", id);
+            await updateDoc(complaintRef, { rating: rating });
+            window.loadUserComplaints();
+        } catch (e) { console.error(e); alert('خطأ في التقييم.'); }
+        showLoading(false);
+    };
+</script>
+
+</body>
+</html>
